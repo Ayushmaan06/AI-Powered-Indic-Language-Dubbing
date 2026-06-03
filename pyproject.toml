@@ -1,0 +1,20 @@
+[project]
+name = "dub"
+version = "0.1.0"
+description = "Automated AI dubbing pipeline for yoga videos"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "demucs>=4.0.0",
+    "ffmpeg-python>=0.2.0",
+    "librosa>=0.11.0",
+    "numpy>=2.0.0",
+    "pyrubberband>=0.4.0",
+    "sarvamai>=0.1.28",
+    "sentencepiece>=0.2.1",
+    "soundfile>=0.13.0",
+    "torch>=2.0.0",
+    "torchcodec>=0.13.0",
+    "transformers<4.40.0",
+    "yt-dlp>=2026.3.17",
+]
