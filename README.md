@@ -63,19 +63,19 @@ graph TD
 
 ## 📁 Repository Structure
 
-* [main.py](file:///d:/habuild/dub/main.py) — CLI entry point to batch-process all videos.
-* [config.py](file:///d:/habuild/dub/config.py) — Central configurations (API keys, audio settings, EQ boosts, language registry).
-* [pipeline.py](file:///d:/habuild/dub/pipeline.py) — The main pipeline orchestrator (`DubbingPipeline` class).
-* [models.py](file:///d:/habuild/dub/models.py) — Dataclasses for segment representation (Speaker, Translated, TTS, and Aligned).
-* [rerun_mixing.py](file:///d:/habuild/dub/rerun_mixing.py) — A utility script to re-run alignment and mixing (Phase 5) instantly without making new API calls.
-* **[phases/](file:///d:/habuild/dub/phases)** — Phase implementations:
-  * [extraction.py](file:///d:/habuild/dub/phases/extraction.py) — Video to WAV audio extraction.
-  * [separation.py](file:///d:/habuild/dub/phases/separation.py) — Demucs-based vocals/music separation.
-  * [stt.py](file:///d:/habuild/dub/phases/stt.py) — Diarized Speech-to-Text using Sarvam API.
-  * [translation.py](file:///d:/habuild/dub/phases/translation.py) — IndicTrans2 batch translation logic.
-  * [tts.py](file:///d:/habuild/dub/phases/tts.py) — Text-to-Speech generation using Sarvam API.
-  * [alignment.py](file:///d:/habuild/dub/phases/alignment.py) — WSOLA-based time alignment.
-  * [mixing.py](file:///d:/habuild/dub/phases/mixing.py) — Background ducking, studio EQ, reverb, and video muxing.
+* [main.py]() — CLI entry point to batch-process all videos.
+* [config.py](https://github.com/Ayushmaan06/AI-Powered-Indic-Language-Dubbing/blob/main/config.py) — Central configurations (API keys, audio settings, EQ boosts, language registry).
+* [pipeline.py](https://github.com/Ayushmaan06/AI-Powered-Indic-Language-Dubbing/blob/main/pipeline.py) — The main pipeline orchestrator (`DubbingPipeline` class).
+* [models.py](https://github.com/Ayushmaan06/AI-Powered-Indic-Language-Dubbing/blob/main/models.py) — Dataclasses for segment representation (Speaker, Translated, TTS, and Aligned).
+* [rerun_mixing.py](https://github.com/Ayushmaan06/AI-Powered-Indic-Language-Dubbing/blob/main/rerun_mixing.py) — A utility script to re-run alignment and mixing (Phase 5) instantly without making new API calls.
+* **[phases/](https://github.com/Ayushmaan06/AI-Powered-Indic-Language-Dubbing/blob/main/phases)** — Phase implementations:
+  * [extraction.py](https://github.com/Ayushmaan06/AI-Powered-Indic-Language-Dubbing/blob/main/phases/extraction.py) — Video to WAV audio extraction.
+  * [separation.py](https://github.com/Ayushmaan06/AI-Powered-Indic-Language-Dubbing/blob/main/phases/separation.py) — Demucs-based vocals/music separation.
+  * [stt.py](https://github.com/Ayushmaan06/AI-Powered-Indic-Language-Dubbing/blob/main/phases/stt.py) — Diarized Speech-to-Text using Sarvam API.
+  * [translation.py](https://github.com/Ayushmaan06/AI-Powered-Indic-Language-Dubbing/blob/main/phases/translation.py) — IndicTrans2 batch translation logic.
+  * [tts.py](https://github.com/Ayushmaan06/AI-Powered-Indic-Language-Dubbing/blob/main/phases/tts.py) — Text-to-Speech generation using Sarvam API.
+  * [alignment.py](https://github.com/Ayushmaan06/AI-Powered-Indic-Language-Dubbing/blob/main/phases/alignment.py) — WSOLA-based time alignment.
+  * [mixing.py](https://github.com/Ayushmaan06/AI-Powered-Indic-Language-Dubbing/blob/main/phases/mixing.py) — Background ducking, studio EQ, reverb, and video muxing.
 
 ---
 
@@ -105,7 +105,7 @@ pip install -r requirements.txt
 ```
 
 ### 3. API Key Setup
-Create a [.env](file:///d:/habuild/dub/.env) file in the root directory and add your Sarvam AI API Key:
+Create a [.env](https://github.com/Ayushmaan06/AI-Powered-Indic-Language-Dubbing/blob/main/.env) file in the root directory and add your Sarvam AI API Key:
 
 ```env
 SARVAM_API_KEY="your_sarvam_api_subscription_key_here"
@@ -117,9 +117,9 @@ SARVAM_API_KEY="your_sarvam_api_subscription_key_here"
 
 ### 1. Prepare Inputs
 * Place your input `.mp4` videos in the `input_videos/` directory.
-* Write your target languages in [lang.txt](file:///d:/habuild/dub/lang.txt) (one language per line).
+* Write your target languages in [lang.txt](https://github.com/Ayushmaan06/AI-Powered-Indic-Language-Dubbing/blob/main/lang.txt) (one language per line).
 
-Example [lang.txt](file:///d:/habuild/dub/lang.txt):
+Example [lang.txt](https://github.com/Ayushmaan06/AI-Powered-Indic-Language-Dubbing/blob/main/lang.txt):
 ```txt
 bengali
 tamil
@@ -144,7 +144,7 @@ Outputs will be saved in `output_videos/` (e.g., `my_video_bengali.mp4`, `my_vid
 ### 3. Adjusting Audio & Mixing (No-API Re-mixing)
 If you want to fine-tune the mix parameters (e.g. adjust ducking volume, tweak the EQ boost, change reverb mix, or modify segment alignment) without spending money on STT or TTS API calls:
 
-1. Update the parameters in [config.py](file:///d:/habuild/dub/config.py) (e.g. `BACKGROUND_DUCK_FACTOR`, parametric EQ values).
+1. Update the parameters in [config.py](https://github.com/Ayushmaan06/AI-Powered-Indic-Language-Dubbing/blob/main/config.py) (e.g. `BACKGROUND_DUCK_FACTOR`, parametric EQ values).
 2. Execute the re-mixing script:
 ```bash
 uv run python rerun_mixing.py
@@ -155,7 +155,7 @@ This reads existing intermediate WAV caches under `processing/` and regenerates 
 
 ## 🛠️ Configuration Guide
 
-Parameters in [config.py](file:///d:/habuild/dub/config.py) can be customised:
+Parameters in [config.py](https://github.com/Ayushmaan06/AI-Powered-Indic-Language-Dubbing/blob/main/config.py) can be customised:
 
 | Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
