@@ -29,7 +29,7 @@ SARVAM_API_KEY: str = os.environ.get("SARVAM_API_KEY", "")
 SARVAM_STT_MODEL: str = "saaras:v3"
 SARVAM_STT_MODE: str = "codemix"
 SARVAM_STT_LANGUAGE_CODE: str = "hi-IN"
-SARVAM_TTS_MODEL: str = "bulbul:v2"
+SARVAM_TTS_MODEL: str = "bulbul:v3"
 NUM_SPEAKERS: int = 2
 
 # ---------------------------------------------------------------------------
@@ -57,7 +57,7 @@ STT_TIMEOUT_S: int = 600               # 10 minutes
 TTS_INTER_CALL_DELAY_S: float = 1.0    # seconds between TTS API calls
 TTS_MAX_RETRIES: int = 3
 TTS_RETRY_BACKOFF_BASE: float = 2.0    # exponential backoff multiplier
-TTS_MAX_CHARS: int = 1500              # bulbul:v2 character limit
+TTS_MAX_CHARS: int = 2000              # bulbul:v3 character limit
 
 # ---------------------------------------------------------------------------
 # IndicTrans2
@@ -72,7 +72,7 @@ INDICTRANS_MAX_LENGTH: int = 256
 # ---------------------------------------------------------------------------
 SPEAKER_VOICE_MAP: dict[str, str] = {
     "0": "shubh",     
-    "1": "ratan",    
+    "1": "shubh",    
 }
 DEFAULT_VOICE: str = "shubh"
 

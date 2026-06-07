@@ -5,10 +5,16 @@ phases/mixing.py — Phase 5b: Audio Mixing & Video Muxing.
    audio to 85 % amplitude whenever speech is active, with smooth
    50 ms crossfades to avoid clicks.
 
-2. Overlays all time-aligned TTS segments on top of the ducked
+2. Applies vocal warmth processing to TTS speech:
+   - Parametric EQ: +4 dB boost at 200 Hz (warmth), −2 dB cut at
+     5 kHz (removes TTS harshness).
+   - Subtle room reverb: nearly imperceptible echo that simulates
+     a small recording studio.
+
+3. Overlays all time-aligned TTS segments on top of the ducked
    background.
 
-3. Muxes the final mixed audio back with the original video frames
+4. Muxes the final mixed audio back with the original video frames
    using ffmpeg-python (``vcodec='copy'`` — no re-encoding of video).
 """
 
@@ -21,6 +27,7 @@ import ffmpeg  # ffmpeg-python
 import librosa
 import numpy as np
 import soundfile as sf
+from scipy.signal import sosfilt
 
 from config import (
     BACKGROUND_DUCK_FACTOR,
@@ -30,6 +37,163 @@ from config import (
 from models import AlignedSegment
 
 logger = logging.getLogger(__name__)
+
+
+# ------------------------------------------------------------------
+# Vocal warmth processing (EQ + subtle reverb)
+# ------------------------------------------------------------------
+
+
+def _design_peaking_eq(
+    freq_hz: float,
+    gain_db: float,
+    q: float,
+    sr: int,
+) -> np.ndarray:
+    """
+    Design a parametric peaking EQ filter (Audio EQ Cookbook).
+
+    Uses the Robert Bristow-Johnson peaking EQ formula — the
+    industry standard for audio parametric equalisers.
+
+    - Unity gain (0 dB) at DC and Nyquist.
+    - *gain_db* at the centre frequency *freq_hz*.
+    - Bandwidth controlled by *q* (higher = narrower).
+
+    Parameters
+    ----------
+    freq_hz : float
+        Centre frequency in Hz.
+    gain_db : float
+        Gain at centre frequency in dB (positive = boost, negative = cut).
+    q : float
+        Quality factor (higher = narrower bandwidth).
+    sr : int
+        Sample rate.
+
+    Returns
+    -------
+    np.ndarray
+        Second-order sections (sos) array for use with ``sosfilt``.
+    """
+    A = 10 ** (gain_db / 40.0)        # sqrt of linear gain
+    w0 = 2.0 * np.pi * freq_hz / sr   # angular frequency
+    alpha = np.sin(w0) / (2.0 * q)
+
+    b0 = 1.0 + alpha * A
+    b1 = -2.0 * np.cos(w0)
+    b2 = 1.0 - alpha * A
+    a0 = 1.0 + alpha / A
+    a1 = -2.0 * np.cos(w0)
+    a2 = 1.0 - alpha / A
+
+    # Normalise by a0
+    sos = np.array([[b0 / a0, b1 / a0, b2 / a0, 1.0, a1 / a0, a2 / a0]])
+    return sos
+
+
+def _create_room_impulse(sr: int, decay_ms: float = 80.0) -> np.ndarray:
+    """
+    Synthesise a minimal room impulse response.
+
+    Creates 3–4 early reflections with exponential decay, simulating
+    a small, treated recording studio.  The result is extremely subtle
+    — just enough to add a sense of physical space without audible echo.
+
+    Parameters
+    ----------
+    sr : int
+        Sample rate.
+    decay_ms : float
+        Time constant of the exponential decay in milliseconds.
+
+    Returns
+    -------
+    np.ndarray
+        Normalised impulse response (float32).
+    """
+    length_samples = int(0.12 * sr)   # 120 ms total length
+    ir = np.zeros(length_samples, dtype=np.float32)
+
+    # Direct sound
+    ir[0] = 1.0
+
+    # Early reflections (arrival time in ms, relative amplitude)
+    reflections = [
+        (12.0, 0.25),    # first reflection ~12 ms
+        (24.0, 0.15),    # second ~24 ms
+        (38.0, 0.10),    # third ~38 ms
+        (55.0, 0.06),    # fourth ~55 ms
+    ]
+
+    decay_samples = (decay_ms / 1000.0) * sr
+
+    for delay_ms, amplitude in reflections:
+        idx = int((delay_ms / 1000.0) * sr)
+        if idx < length_samples:
+            # Apply exponential decay envelope
+            decay = np.exp(-idx / decay_samples) if decay_samples > 0 else 0.0
+            ir[idx] = amplitude * decay
+
+    # Normalise so that sum ≈ 1.0 (energy-preserving)
+    ir /= np.sum(np.abs(ir))
+
+    return ir
+
+
+def apply_warmth(
+    audio: np.ndarray,
+    sr: int = SAMPLE_RATE,
+    warmth_boost_db: float = 4.0,
+    warmth_freq_hz: float = 200.0,
+    warmth_q: float = 1.5,
+    harshness_cut_db: float = -2.0,
+    harshness_freq_hz: float = 5000.0,
+    harshness_q: float = 2.0,
+    reverb_wet: float = 0.08,
+) -> np.ndarray:
+    """
+    Apply vocal warmth processing to an audio signal.
+
+    1. Parametric EQ: boost *warmth_freq_hz* by *warmth_boost_db* dB and
+       cut *harshness_freq_hz* by *harshness_cut_db* dB.
+    2. Subtle convolution reverb with a synthetic room impulse response
+       mixed in at *reverb_wet* (8 % wet by default).
+
+    Parameters
+    ----------
+    audio : np.ndarray
+        Mono audio signal (float32).
+    sr : int
+        Sample rate.
+
+    Returns
+    -------
+    np.ndarray
+        Processed audio (same length and dtype as input).
+    """
+    if len(audio) == 0:
+        return audio
+
+    # --- Step 1: Parametric EQ ---
+
+    # Warmth boost: +4 dB at 200 Hz
+    sos_warm = _design_peaking_eq(warmth_freq_hz, warmth_boost_db, warmth_q, sr)
+    audio = sosfilt(sos_warm, audio).astype(np.float32)
+
+    # Harshness cut: -2 dB at 5 kHz
+    sos_harsh = _design_peaking_eq(harshness_freq_hz, harshness_cut_db, harshness_q, sr)
+    audio = sosfilt(sos_harsh, audio).astype(np.float32)
+
+    # --- Step 2: Subtle room reverb ---
+    ir = _create_room_impulse(sr)
+    reverbed = np.convolve(audio, ir, mode="full")[: len(audio)]
+    reverbed = reverbed.astype(np.float32)
+
+    # Wet/dry mix
+    audio = (1.0 - reverb_wet) * audio + reverb_wet * reverbed
+
+    return audio
 
 
 # ------------------------------------------------------------------
@@ -123,9 +287,13 @@ def mix_final_audio(
     total_samples = len(bg)
 
     logger.info(
-        "Phase 5b — mixing: background=%.2fs, %d speech segments",
+        "Phase 5b -- mixing: background=%.2fs, %d speech segments",
         total_duration,
         len(aligned_segments),
+    )
+    logger.info(
+        "Phase 5b -- vocal warmth enabled: "
+        "+4 dB @ 200 Hz, -2 dB @ 5 kHz, reverb wet=8%%",
     )
 
     # 1. Build ducking envelope and apply to background
@@ -144,6 +312,9 @@ def mix_final_audio(
         y_seg, _ = librosa.load(
             str(seg.aligned_audio_path), sr=sr, mono=True,
         )
+
+        # Apply vocal warmth processing (EQ + subtle reverb)
+        y_seg = apply_warmth(y_seg, sr=sr)
 
         start_sample = int(seg.start_time * sr)
         end_sample = start_sample + len(y_seg)
@@ -219,7 +390,7 @@ def mux_audio_video(
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     logger.info(
-        "Phase 5b — muxing: video=%s + audio=%s → %s",
+        "Phase 5b -- muxing: video=%s + audio=%s -> %s",
         video_path.name,
         audio_path.name,
         output_path.name,

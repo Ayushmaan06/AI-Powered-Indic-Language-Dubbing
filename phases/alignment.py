@@ -74,7 +74,7 @@ def time_stretch_to_fit(
         rate = max(0.3, min(rate, 3.0))
 
         logger.debug(
-            "Stretching %s: %.3fs → %.3fs  (rate=%.3f)",
+            "Stretching %s: %.3fs -> %.3fs  (rate=%.3f)",
             audio_path.name,
             current_duration,
             target_duration,
@@ -157,7 +157,7 @@ def align_all_segments(
         )
 
         logger.debug(
-            "  aligned[%d] %s: %.2fs TTS → %.2fs window (ratio=%.2f)",
+            "  aligned[%d] %s: %.2fs TTS -> %.2fs window (ratio=%.2f)",
             idx,
             seg.speaker_id,
             original_tts_duration,

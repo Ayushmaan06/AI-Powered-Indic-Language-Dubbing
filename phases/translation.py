@@ -72,15 +72,18 @@ def _preprocess_batch(
 
     1. Unicode NFC normalisation
     2. Whitespace collapse
-    3. No language tag injection here — the tokenizer handles that
-       via ``src_lang`` / ``tgt_lang`` properties.
+    3. Prepend ``src_lang`` and ``tgt_lang`` tags — the custom
+       IndicTrans2 tokenizer expects each input formatted as
+       ``"src_lang tgt_lang actual_text"``.
     """
     processed: list[str] = []
     for sent in sentences:
         sent = _normalize_text(sent)
         if not sent:
             sent = "."          # avoid empty inputs
-        processed.append(sent)
+        # The IndicTrans2 tokenizer's _src_tokenize splits the first two
+        # space-separated tokens as language tags:  "src_lang tgt_lang text"
+        processed.append(f"{src_lang} {tgt_lang} {sent}")
     return processed
 
 

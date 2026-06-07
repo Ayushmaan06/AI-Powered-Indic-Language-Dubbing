@@ -163,7 +163,7 @@ curl -X POST https://api.sarvam.ai/text-to-speech \
       </p>
       <CardGroup cols={2}>
         <Card title="Bulbul v3 Voices (30+)">
-          **Male:** Shubh (default), Aditya, Rahul, Rohan, Amit, Dev, Ratan, Varun, Manan, Sumit, Kabir, Aayan, Ashutosh, Advait, Anand, Tarun, Sunny, Mani, Gokul, Vijay, Mohit, Rehan, Soham
+          **Male:** Shubh (default), Aditya, Rahul, Rohan, Amit, Dev, , Varun, Manan, Sumit, Kabir, Aayan, Ashutosh, Advait, Anand, Tarun, Sunny, Mani, Gokul, Vijay, Mohit, Rehan, Soham
 
           **Female:** Ritu, Priya, Neha, Pooja, Simran, Kavya, Ishita, Shreya, Roopa, Tanya, Shruti, Suhani, Kavitha, Rupali
         </Card>
